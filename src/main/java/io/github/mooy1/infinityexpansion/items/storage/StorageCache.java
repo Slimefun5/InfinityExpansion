@@ -257,6 +257,11 @@ public final class StorageCache {
         this.material = stored.getType();
     }
 
+    /**
+     * @implNote The slot is written back after the count takes from it: on 1.8 to 1.10 a live stack set to
+     *           amount 0 stays in the slot, so every deposit into a unit already holding the item was counted and
+     *           kept (see core's {@code InventoryCompat#consumeSlot}).
+     */
     void input() {
         ItemStack input = this.menu.getItemInSlot(INPUT_SLOT);
         if (input == null) {
@@ -283,6 +288,9 @@ public final class StorageCache {
                     this.amount += input.getAmount();
                     input.setAmount(0);
                 }
+            }
+            if (input.getAmount() <= 0) {
+                this.menu.replaceExistingItem(INPUT_SLOT, null, false);
             }
         }
     }
@@ -446,8 +454,24 @@ public final class StorageCache {
         }
     }
 
+    /**
+     * @implNote Deposits from copies and writes each changed slot back with {@code setItem}: on 1.8 to 1.10 a live
+     *           inventory stack set to amount 0 stays in the inventory, which left every deposited item with the
+     *           player as well (see core's {@code InventoryCompat#consumeSlot}).
+     */
     private void depositAll(Player p) {
-        depositAll(InventoryCompat.getStorageContents(p.getInventory()));
+        Inventory inventory = p.getInventory();
+        ItemStack[] contents = InventoryCompat.getStorageContents(inventory);
+        ItemStack[] copies = new ItemStack[contents.length];
+        for (int slot = 0; slot < contents.length; slot++) {
+            copies[slot] = contents[slot] == null ? null : contents[slot].clone();
+        }
+        depositAll(copies);
+        for (int slot = 0; slot < contents.length; slot++) {
+            if (contents[slot] != null && copies[slot].getAmount() != contents[slot].getAmount()) {
+                inventory.setItem(slot, copies[slot].getAmount() <= 0 ? null : copies[slot]);
+            }
+        }
     }
 
     public void depositAll(ItemStack[] itemStacks) {
