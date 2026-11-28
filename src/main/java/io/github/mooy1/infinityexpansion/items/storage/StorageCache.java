@@ -1,8 +1,12 @@
 package io.github.mooy1.infinityexpansion.items.storage;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Pattern;
+
+import javax.annotation.Nonnull;
 
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
@@ -413,6 +417,12 @@ public final class StorageCache {
 
     boolean isEmpty() {
         return this.amount == 0;
+    }
+
+    /** What the unit holds as its count; the stack in the output slot is not part of it until the block breaks. */
+    @Nonnull
+    Map<ItemStack, Long> virtuallyStored() {
+        return isEmpty() || this.material == null ? Collections.emptyMap() : Collections.singletonMap(createItem(1), (long) this.amount);
     }
 
     private void withdraw(Player p, int withdraw) {
