@@ -229,7 +229,7 @@ public final class StorageCache {
             int add = Math.min(this.storageUnit.max - this.amount, output.getAmount());
             if (add != 0) {
                 this.amount += add;
-                output.setAmount(output.getAmount() - add);
+                this.menu.consumeItem(OUTPUT_SLOT, add);
             }
         }
 
